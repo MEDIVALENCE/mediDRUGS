@@ -1,0 +1,1012 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediDRUGS® V5</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+:root{
+  --blue:#1f6fe5;
+  --red:#ff1f1f;
+  --dark-red:#b00012;
+  --green:#22a55a;
+  --orange:#f59e0b;
+  --dark:#111827;
+  --muted:#667085;
+  --bg:#f4f7fb;
+  --card:#ffffff;
+  --line:#d9e1ec;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  background:var(--bg);
+  color:var(--dark);
+}
+header{
+  background:linear-gradient(135deg,var(--red),var(--dark-red));
+  color:white;
+  padding:14px;
+  position:sticky;
+  top:0;
+  z-index:10;
+}
+.header-inner{
+  max-width:1120px;
+  margin:auto;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.logo{
+  width:52px;
+  height:52px;
+  border-radius:14px;
+  background:white;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-weight:900;
+  font-size:20px;
+}
+.logo .m,.brand-title .medi{color:var(--blue)}
+.logo .d,.brand-title .drugs{
+  color:#ff1f1f;
+  text-shadow:0 1px 1px rgba(0,0,0,.15);
+}
+.brand-title{
+  font-size:27px;
+  font-weight:900;
+}
+.subtitle{
+  font-size:12px;
+  opacity:.92;
+}
+.app{
+  max-width:1120px;
+  margin:auto;
+  padding:14px;
+}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:16px;
+  margin-bottom:14px;
+  box-shadow:0 8px 22px rgba(15,23,42,.06);
+}
+.card h2{
+  margin:0 0 12px;
+  font-size:18px;
+  border-left:5px solid var(--red);
+  padding-left:10px;
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:10px;
+}
+.field{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+.field span{
+  font-size:13px;
+  font-weight:700;
+  color:#344054;
+}
+input,select,textarea{
+  width:100%;
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:10px;
+  font-size:15px;
+  background:white;
+}
+.symptom-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:10px;
+}
+.check{
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  min-height:48px;
+  padding:10px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:#fafcff;
+  font-size:15px;
+}
+.check input{
+  width:auto;
+  transform:scale(1.15);
+  margin-top:2px;
+}
+.btns{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+button{
+  border:0;
+  border-radius:14px;
+  padding:12px 16px;
+  font-weight:800;
+  cursor:pointer;
+  color:white;
+  background:var(--blue);
+}
+button.green{background:var(--green)}
+button.red{background:var(--red)}
+button.orange{background:var(--orange)}
+button.dark{background:#111827}
+.result{
+  border-left:7px solid var(--red);
+  background:#fff1f1;
+  padding:14px;
+  border-radius:14px;
+  white-space:pre-line;
+  font-size:15px;
+  line-height:1.45;
+}
+.warning{
+  border-left-color:var(--orange);
+  background:#fff8e8;
+}
+.alert{
+  border-left-color:var(--red);
+  background:#fff1f1;
+}
+.glasgow-box{
+  background:#f8fafc;
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:12px;
+  font-weight:900;
+}
+.footer{
+  text-align:center;
+  color:var(--muted);
+  font-size:12px;
+  padding:18px;
+}
+.small{
+  font-size:12px;
+  color:var(--muted);
+}
+@media(max-width:650px){
+  .header-inner{
+    align-items:flex-start;
+    flex-direction:column;
+  }
+  .brand-title{font-size:22px}
+  .logo{width:44px;height:44px}
+}
+</style>
+</head>
+
+<body onload="initApp()">
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="logo"><span class="m">M</span><span class="d">D</span></div>
+      <div>
+        <div class="brand-title"><span class="medi">Medi</span><span class="drugs">DRUGS®</span></div>
+        <div class="subtitle">Bilan intoxication — drogues, médicaments, toxidromes</div>
+      </div>
+    </div>
+    <button onclick="exportPDF()">Export PDF</button>
+  </div>
+</header>
+
+<div class="app">
+
+  <div class="card">
+    <h2>Équipe et appel</h2>
+    <div class="grid">
+      <div class="field">
+        <span>Identité appelant</span>
+        <select id="appelantType" onchange="toggleAutre('appelantType','appelantAutre')">
+          <option>Ami</option>
+          <option>Passant</option>
+          <option>Famille</option>
+          <option>Voisin</option>
+          <option>Police</option>
+          <option>Autre</option>
+        </select>
+      </div>
+
+      <div class="field" id="appelantAutreBox" style="display:none;">
+        <span>Préciser appelant</span>
+        <input id="appelantAutre" placeholder="Préciser">
+      </div>
+
+      <div class="field">
+        <span>Identifiant ambulancier</span>
+        <select id="ambulancierType" onchange="toggleAutre('ambulancierType','ambulancierAutre')">
+          <option>Laurent JASPARD</option>
+          <option>Autre</option>
+        </select>
+      </div>
+
+      <div class="field" id="ambulancierAutreBox" style="display:none;">
+        <span>Préciser ambulancier</span>
+        <input id="ambulancierAutre" placeholder="Nom ambulancier">
+      </div>
+
+      <div class="field">
+        <span>Binôme</span>
+        <input id="binome" placeholder="Nom du binôme">
+      </div>
+
+      <div class="field">
+        <span>Date / heure fiche</span>
+        <input id="dateHeureFiche" readonly>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Patient</h2>
+    <div class="grid">
+      <div class="field">
+        <span>Âge</span>
+        <select id="age"></select>
+      </div>
+
+      <div class="field">
+        <span>Sexe</span>
+        <select id="sexe">
+          <option>Non précisé</option>
+          <option>Homme</option>
+          <option>Femme</option>
+          <option>Autre / non précisé</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <span>Contexte</span>
+        <select id="contexte">
+          <option>Non précisé</option>
+          <option>Rue / lieu public</option>
+          <option>Domicile</option>
+          <option>Soirée / festival</option>
+          <option>Milieu festif</option>
+          <option>École / travail</option>
+          <option>Maison de repos</option>
+          <option>Autre</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <span>Heure supposée de prise</span>
+        <select id="heurePrise">
+          <option>Non précisée</option>
+          <option>&lt; 30 min</option>
+          <option>30 min - 1 h</option>
+          <option>1 h - 2 h</option>
+          <option>2 h - 4 h</option>
+          <option>&gt; 4 h</option>
+          <option>Inconnue</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Substance suspectée</h2>
+    <div class="grid">
+      <div class="field">
+        <span>Famille</span>
+        <select id="familleSubstance" onchange="updateSubstances()">
+          <option value="Non précisée">Non précisée</option>
+          <option value="Opioïdes">Opioïdes</option>
+          <option value="Stimulants">Stimulants</option>
+          <option value="Dépresseurs / sédatifs">Dépresseurs / sédatifs</option>
+          <option value="Cannabinoïdes">Cannabinoïdes</option>
+          <option value="Hallucinogènes">Hallucinogènes</option>
+          <option value="Dissociatifs">Dissociatifs</option>
+          <option value="Médicaments">Médicaments</option>
+          <option value="Alcool">Alcool</option>
+          <option value="Inconnue / autre">Inconnue / autre</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <span>Produit / indication</span>
+        <select id="substance"></select>
+      </div>
+
+      <div class="field">
+        <span>Voie d’administration</span>
+        <select id="voie">
+          <option>Non précisée</option>
+          <option>Orale</option>
+          <option>Inhalée / fumée</option>
+          <option>Sniffée</option>
+          <option>Injectée</option>
+          <option>Sublinguale</option>
+          <option>Inconnue</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <span>Quantité supposée</span>
+        <select id="quantite">
+          <option>Non précisée</option>
+          <option>Faible</option>
+          <option>Modérée</option>
+          <option>Importante</option>
+          <option>Prise multiple</option>
+          <option>Inconnue</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Signes neurologiques</h2>
+    <div class="symptom-grid">
+      <label class="check"><input type="checkbox" value="Agitation">Agitation</label>
+      <label class="check"><input type="checkbox" value="Confusion">Confusion</label>
+      <label class="check"><input type="checkbox" value="Somnolence">Somnolence</label>
+      <label class="check"><input type="checkbox" value="Coma / non réactif">Coma / non réactif</label>
+      <label class="check"><input type="checkbox" value="Convulsions">Convulsions</label>
+      <label class="check"><input type="checkbox" value="Hallucinations">Hallucinations</label>
+      <label class="check"><input type="checkbox" value="Anxiété / panique">Anxiété / panique</label>
+      <label class="check"><input type="checkbox" value="Agressivité">Agressivité</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Pupilles</h2>
+    <div class="symptom-grid">
+      <label class="check"><input type="checkbox" value="Myosis">Myosis — pupilles serrées</label>
+      <label class="check"><input type="checkbox" value="Mydriase">Mydriase — pupilles dilatées</label>
+      <label class="check"><input type="checkbox" value="Pupilles asymétriques">Pupilles asymétriques</label>
+      <label class="check"><input type="checkbox" value="Photophobie">Photophobie</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Respiration / circulation</h2>
+    <div class="symptom-grid">
+      <label class="check"><input type="checkbox" value="Bradypnée">Respiration lente</label>
+      <label class="check"><input type="checkbox" value="Apnée">Apnée</label>
+      <label class="check"><input type="checkbox" value="Dyspnée">Dyspnée</label>
+      <label class="check"><input type="checkbox" value="Cyanose">Cyanose</label>
+      <label class="check"><input type="checkbox" value="Tachycardie">Tachycardie</label>
+      <label class="check"><input type="checkbox" value="Bradycardie">Bradycardie</label>
+      <label class="check"><input type="checkbox" value="Hypertension">Hypertension</label>
+      <label class="check"><input type="checkbox" value="Hypotension">Hypotension</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Autres signes</h2>
+    <div class="symptom-grid">
+      <label class="check"><input type="checkbox" value="Sueurs">Sueurs</label>
+      <label class="check"><input type="checkbox" value="Hyperthermie">Hyperthermie</label>
+      <label class="check"><input type="checkbox" value="Hypothermie">Hypothermie</label>
+      <label class="check"><input type="checkbox" value="Vomissements">Vomissements</label>
+      <label class="check"><input type="checkbox" value="Tremblements">Tremblements</label>
+      <label class="check"><input type="checkbox" value="Douleur thoracique">Douleur thoracique</label>
+      <label class="check"><input type="checkbox" value="Traumatisme associé">Traumatisme associé</label>
+      <label class="check"><input type="checkbox" value="Alcool associé">Alcool associé</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Paramètres</h2>
+    <div class="grid">
+      <div class="field"><span>Pouls / min</span><select id="pouls"></select></div>
+      <div class="field"><span>TA systolique</span><select id="tas"></select></div>
+      <div class="field"><span>TA diastolique</span><select id="tad"></select></div>
+      <div class="field"><span>SpO₂ %</span><select id="spo2"></select></div>
+      <div class="field"><span>Température °C</span><select id="temperature"></select></div>
+      <div class="field"><span>Glycémie mg/dL</span><select id="glycemie"></select></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Calculateur Glasgow</h2>
+    <div class="grid">
+      <div class="field">
+        <span>Ouverture des yeux</span>
+        <select id="gcsE" onchange="calculerGlasgow()">
+          <option value="4">4 - Spontanée</option>
+          <option value="3">3 - À la parole</option>
+          <option value="2">2 - À la douleur</option>
+          <option value="1">1 - Aucune</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <span>Réponse verbale</span>
+        <select id="gcsV" onchange="calculerGlasgow()">
+          <option value="5">5 - Orientée</option>
+          <option value="4">4 - Confuse</option>
+          <option value="3">3 - Mots inappropriés</option>
+          <option value="2">2 - Sons incompréhensibles</option>
+          <option value="1">1 - Aucune</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <span>Réponse motrice</span>
+        <select id="gcsM" onchange="calculerGlasgow()">
+          <option value="6">6 - Obéit aux ordres</option>
+          <option value="5">5 - Localise la douleur</option>
+          <option value="4">4 - Retrait à la douleur</option>
+          <option value="3">3 - Flexion anormale</option>
+          <option value="2">2 - Extension anormale</option>
+          <option value="1">1 - Aucune</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <span>Score Glasgow</span>
+        <div class="glasgow-box" id="glasgowTotal">15 / 15</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Appel renforts</h2>
+    <div class="symptom-grid">
+      <label class="check"><input type="checkbox" value="SMUR" class="renfort">SMUR</label>
+      <label class="check"><input type="checkbox" value="PIT" class="renfort">PIT</label>
+      <label class="check"><input type="checkbox" value="POLICE" class="renfort">POLICE</label>
+      <label class="check"><input type="checkbox" value="Autre renfort" class="renfort">Autre</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Notes terrain</h2>
+    <textarea id="notes" rows="4" placeholder="Circonstances, témoins, emballages retrouvés, évolution, comportement, risques associés..."></textarea>
+  </div>
+
+  <div class="card">
+    <div class="btns">
+      <button onclick="analyser()">Analyser</button>
+      <button class="green" onclick="saveData()">Enregistrer</button>
+      <button class="dark" onclick="loadData()">Rouvrir</button>
+      <button class="orange" onclick="exportPDF()">Export PDF</button>
+      <button class="red" onclick="resetForm()">Réinitialiser</button>
+    </div>
+    <p class="small">La sauvegarde se fait localement dans le navigateur de l’appareil.</p>
+  </div>
+
+  <div class="card">
+    <h2>Résultat MediDRUGS®</h2>
+    <div id="result" class="result">Coche les symptômes puis clique sur “Analyser”.</div>
+  </div>
+
+  <div class="footer">
+    MEDIVALENCE © 2026 - Créé par Laurent Jaspard<br>
+    MediDRUGS® est un outil d’aide au bilan. Il ne remplace pas les protocoles officiels, la régulation médicale ou l’avis médical.
+  </div>
+
+</div>
+
+<script>
+const STORAGE_KEY = "medidrugs_v5_save";
+
+const substances = {
+  "Non précisée":["Non précisée"],
+  "Opioïdes":["Héroïne","Morphine","Oxycodone","Fentanyl","Tramadol","Méthadone","Codéine","Opioïde inconnu"],
+  "Stimulants":["Cocaïne","MDMA / ecstasy","Amphétamines / speed","Méthamphétamine","Crack","Cathinones / 3-MMC / 4-MMC","Stimulant inconnu"],
+  "Dépresseurs / sédatifs":["Benzodiazépines","GHB / GBL","Barbituriques","Z-drugs / somnifères","Neuroleptiques","Sédatif inconnu"],
+  "Cannabinoïdes":["Cannabis","Résine / haschich","THC comestible","Cannabinoïde de synthèse","CBD associé à autre produit"],
+  "Hallucinogènes":["LSD","Champignons / psilocybine","Mescaline","DMT","Hallucinogène inconnu"],
+  "Dissociatifs":["Kétamine","PCP","Protoxyde d’azote","Dissociatif inconnu"],
+  "Médicaments":["Paracétamol","Ibuprofène / AINS","Antidépresseurs","Neuroleptiques","Antiépileptiques","Bêtabloquants","Antihypertenseurs","Insuline / antidiabétiques","Médicaments multiples","Médicament inconnu"],
+  "Alcool":["Alcool seul","Alcool + médicaments","Alcool + drogues","Alcoolisation massive"],
+  "Inconnue / autre":["Produit inconnu","Poudre inconnue","Comprimé inconnu","Injection inconnue","Inhalation inconnue","Autre substance"]
+};
+
+function initApp(){
+  initDateHeureFiche();
+  initSelects();
+  updateSubstances();
+  calculerGlasgow();
+}
+
+function formatDateHeureFR(){
+  const now = new Date();
+  const d = String(now.getDate()).padStart(2,'0');
+  const m = String(now.getMonth()+1).padStart(2,'0');
+  const y = now.getFullYear();
+  const h = String(now.getHours()).padStart(2,'0');
+  const min = String(now.getMinutes()).padStart(2,'0');
+  return `${d}/${m}/${y} - ${h}.${min}`;
+}
+
+function initDateHeureFiche(){
+  document.getElementById("dateHeureFiche").value = formatDateHeureFR();
+}
+
+function initSelects(){
+  const age = document.getElementById("age");
+  age.innerHTML = "";
+  for(let i=0;i<=100;i++){
+    const opt=document.createElement("option");
+    opt.value=i;
+    opt.textContent=i + " ans";
+    if(i===30) opt.selected=true;
+    age.appendChild(opt);
+  }
+
+  fillSelect("pouls", 30, 180, 5, 80);
+  fillSelect("tas", 60, 240, 5, 120);
+  fillSelect("tad", 30, 140, 5, 70);
+  fillSelect("spo2", 50, 100, 1, 100, " %");
+  fillSelect("glycemie", 30, 500, 5, 100);
+
+  const temp = document.getElementById("temperature");
+  temp.innerHTML = "";
+  for(let t=30; t<=42; t+=0.1){
+    const val = t.toFixed(1).replace(".", ",");
+    const opt=document.createElement("option");
+    opt.value=val;
+    opt.textContent=val + " °C";
+    if(val==="36,8") opt.selected=true;
+    temp.appendChild(opt);
+  }
+}
+
+function fillSelect(id, start, end, step, def, suffix=""){
+  const el = document.getElementById(id);
+  el.innerHTML = "";
+  for(let v=start; v<=end; v+=step){
+    const opt = document.createElement("option");
+    opt.value = v;
+    opt.textContent = v + suffix;
+    if(Number(v).toFixed(1) == Number(def).toFixed(1)) opt.selected = true;
+    el.appendChild(opt);
+  }
+}
+
+function toggleAutre(selectId,inputId){
+  const select = document.getElementById(selectId);
+  const box = document.getElementById(inputId + "Box");
+  box.style.display = select.value === "Autre" ? "flex" : "none";
+}
+
+function getAppelant(){
+  const type = document.getElementById("appelantType").value;
+  if(type === "Autre"){
+    return document.getElementById("appelantAutre").value || "Autre non précisé";
+  }
+  return type;
+}
+
+function getAmbulancier(){
+  const type = document.getElementById("ambulancierType").value;
+  if(type === "Autre"){
+    return document.getElementById("ambulancierAutre").value || "Autre non précisé";
+  }
+  return type;
+}
+
+function updateSubstances(){
+  const fam = document.getElementById("familleSubstance").value;
+  const list = substances[fam] || ["Non précisée"];
+  const el = document.getElementById("substance");
+  el.innerHTML = "";
+  list.forEach(item=>{
+    const opt=document.createElement("option");
+    opt.value=item;
+    opt.textContent=item;
+    el.appendChild(opt);
+  });
+}
+
+function checkedValues(selector){
+  return Array.from(document.querySelectorAll(selector)).map(x=>x.value);
+}
+
+function calculerGlasgow(){
+  const e = parseInt(document.getElementById("gcsE").value);
+  const v = parseInt(document.getElementById("gcsV").value);
+  const m = parseInt(document.getElementById("gcsM").value);
+  const total = e + v + m;
+  document.getElementById("glasgowTotal").textContent = total + " / 15";
+  return total;
+}
+
+function proposerSubstanceDepuisSymptomes(symptomes){
+  let propositions = [];
+
+  if(symptomes.includes("Myosis") && (symptomes.includes("Somnolence") || symptomes.includes("Coma / non réactif") || symptomes.includes("Bradypnée") || symptomes.includes("Apnée"))){
+    propositions.push("Opioïdes possibles : héroïne, morphine, fentanyl, méthadone, oxycodone, tramadol.");
+  }
+
+  if(symptomes.includes("Mydriase") && (symptomes.includes("Agitation") || symptomes.includes("Tachycardie") || symptomes.includes("Hypertension") || symptomes.includes("Hyperthermie"))){
+    propositions.push("Stimulants possibles : cocaïne, MDMA/ecstasy, amphétamines, speed, cathinones.");
+  }
+
+  if(symptomes.includes("Somnolence") && (symptomes.includes("Confusion") || symptomes.includes("Alcool associé"))){
+    propositions.push("Dépresseurs possibles : alcool, benzodiazépines, GHB/GBL, somnifères.");
+  }
+
+  if(symptomes.includes("Hallucinations") || symptomes.includes("Anxiété / panique")){
+    propositions.push("Hallucinogènes/cannabinoïdes possibles : LSD, champignons, cannabis fortement dosé, cannabinoïdes de synthèse.");
+  }
+
+  if(symptomes.includes("Confusion") && symptomes.includes("Hallucinations")){
+    propositions.push("Dissociatifs possibles : kétamine, protoxyde d’azote, PCP.");
+  }
+
+  if(symptomes.includes("Hyperthermie") && symptomes.includes("Agitation")){
+    propositions.push("MDMA / amphétamines / cocaïne possibles : agitation + hyperthermie.");
+  }
+
+  if(symptomes.includes("Douleur thoracique") && (symptomes.includes("Tachycardie") || symptomes.includes("Hypertension"))){
+    propositions.push("Cocaïne ou stimulant possible : douleur thoracique + tachycardie/HTA.");
+  }
+
+  if(propositions.length === 0){
+    propositions.push("Aucune substance fortement orientée par les symptômes seuls. Rechercher emballages, témoins, voie, quantité et heure de prise.");
+  }
+
+  return propositions;
+}
+
+function val(id){
+  const el = document.getElementById(id);
+  return el && el.value ? el.value : "non renseigné";
+}
+
+function analyser(){
+  const s = checkedValues('input[type="checkbox"]:not(.renfort):checked');
+  const renforts = checkedValues('.renfort:checked');
+
+  const glasgow = calculerGlasgow();
+  const famille = val("familleSubstance");
+  const substance = val("substance");
+  const spo2 = parseInt(val("spo2"));
+  const pouls = parseInt(val("pouls"));
+  const tas = parseInt(val("tas"));
+
+  let gravite = [];
+  let analyse = [];
+  let raisonsGravite = [];
+
+  const propositionsSubstance = proposerSubstanceDepuisSymptomes(s);
+
+  if(s.includes("Coma / non réactif")){
+    raisonsGravite.push("coma / patient non réactif");
+  }
+
+  if(s.includes("Convulsions")){
+    raisonsGravite.push("convulsions");
+  }
+
+  if(s.includes("Apnée")){
+    raisonsGravite.push("apnée ou absence de respiration efficace");
+  }
+
+  if(s.includes("Cyanose")){
+    raisonsGravite.push("cyanose, signe possible de manque d’oxygène");
+  }
+
+  if(glasgow <= 8){
+    raisonsGravite.push("Glasgow ≤ 8/15 : risque majeur de trouble de conscience et de protection des voies aériennes");
+  }
+
+  if(spo2 < 90){
+    raisonsGravite.push("SpO2 < 90 % : désaturation sévère");
+  }
+
+  if(s.includes("Douleur thoracique") && (pouls > 120 || tas > 180)){
+    raisonsGravite.push("douleur thoracique avec pouls > 120/min ou TA systolique > 180 mmHg : risque cardiovasculaire sous stimulant");
+  }
+
+  if(raisonsGravite.length){
+    gravite.push(
+      "Critère de gravité détecté : " +
+      raisonsGravite.join(" ; ") +
+      ". Détresse vitale possible. Appel médical urgent / PIT-SMUR selon procédure locale."
+    );
+  }
+
+  if(famille === "Opioïdes"){
+    analyse.push("Famille déclarée opioïde : surveiller conscience et respiration, risque de dépression respiratoire.");
+  }
+
+  if(famille === "Stimulants"){
+    analyse.push("Famille déclarée stimulant : surveiller agitation, douleur thoracique, hyperthermie, TA et pouls.");
+  }
+
+  if(famille === "Dépresseurs / sédatifs"){
+    analyse.push("Famille déclarée dépresseur/sédatif : risque de somnolence, chute, coma, inhalation et détresse respiratoire.");
+  }
+
+  if(analyse.length === 0){
+    analyse.push("Toxidrome non évident : poursuivre bilan ABCDE, paramètres, glycémie et anamnèse SAMPLE/PQRST.");
+  }
+
+  const rapportTerrain =
+`MediDRUGS® - Rapport terrain
+Appel : ${val("dateHeureFiche")} | Rapport : ${formatDateHeureFR()}
+
+1. Identification
+Patient ${val("age")} ans, sexe ${val("sexe")}.
+Lieu / contexte : ${val("contexte")}.
+Appelant : ${getAppelant()}.
+
+2. Exposition suspectée
+Famille : ${famille}.
+Substance : ${substance}.
+Voie : ${val("voie")}.
+Quantité : ${val("quantite")}.
+Heure supposée : ${val("heurePrise")}.
+
+3. Symptômes
+Symptômes : ${s.length ? s.join(", ") : "non renseigné"}.
+
+4. Paramètres
+TA ${val("tas")}/${val("tad")} mmHg. Pulsations ${val("pouls")}/min.
+Température ${val("temperature")}°C. SpO2 ${val("spo2")}% A.L. Glycémie ${val("glycemie")} mg/dL.
+Glasgow ${glasgow}/15.
+
+5. Orientation toxidrome
+${propositionsSubstance.map(p=>"- " + p).join("\n")}
+
+6. Recommandation / renforts
+Gravité : ${gravite.length ? gravite.join(" | ") : "Pas de critère vital majeur détecté par l’outil."}
+Appels renforts : ${renforts.length ? renforts.join(", ") : "non demandé / non renseigné"}.
+
+7. Signature
+Rapport réalisé par : ${getAmbulancier()}.
+Binôme : ${val("binome")}.`;
+
+  const rapportComplet =
+`MediDRUGS® - Rapport complet
+
+RAPPORT TERRAIN MEDIDRUGS
+
+Date / heure d’appel : ${val("dateHeureFiche")}.
+Date / heure du rapport : ${formatDateHeureFR()}.
+
+1. Identification
+Patient de ${val("age")} ans, sexe ${val("sexe")}, lieu / contexte : ${val("contexte")}.
+Appelant : ${getAppelant()}.
+
+2. Exposition suspectée
+Famille déclarée : ${famille}.
+Substance déclarée ou suspectée : ${substance}.
+Voie d’administration : ${val("voie")}.
+Quantité supposée : ${val("quantite")}.
+Heure supposée de prise : ${val("heurePrise")}.
+
+3. Symptômes / plainte principale
+Symptômes constatés : ${s.length ? s.join(", ") : "non renseigné"}.
+
+4. Orientation toxidrome / substance proposée
+${propositionsSubstance.map(p=>"- " + p).join("\n")}
+
+5. Analyse terrain
+${analyse.map(a=>"- " + a).join("\n")}
+
+6. Paramètres
+TA ${val("tas")}/${val("tad")} mmHg.
+Pulsations ${val("pouls")}/min.
+Température ${val("temperature")}°C.
+SpO2 ${val("spo2")}% à l’air libre.
+Glycémie : ${val("glycemie")} mg/dL.
+Glasgow : ${glasgow}/15.
+
+7. Recommandation / renforts
+${gravite.length ? gravite.map(g=>"- " + g).join("\n") : "- Pas de critère vital majeur détecté par l’outil."}
+Appels renforts / services contactés : ${renforts.length ? renforts.join(", ") : "non demandé / non renseigné"}.
+
+8. Conduite terrain
+- Sécurité : intervenants, scène, patient, entourage.
+- Quick Look puis ABCDE.
+- Glycémie si trouble de conscience.
+- Surveillance continue : conscience, respiration, SpO2, pouls, TA.
+- Oxygène / ventilation selon procédure si détresse respiratoire.
+- Préserver emballages, comprimés, poudres, seringues ou informations témoins.
+- Rapport clair à la régulation.
+
+9. Notes
+${val("notes")}
+
+10. Signature
+Rapport réalisé par : ${getAmbulancier()}.
+Binôme : ${val("binome")}.
+
+MEDIVALENCE© 2026 - Créé par Laurent Jaspard
+Outil d’aide à la prise en charge en situation d’urgence - L’utilisateur reste responsable. Ne remplace pas protocoles AMU ni jugement clinique.`;
+
+  window.lastRapportTerrain = rapportTerrain;
+  window.lastRapportComplet = rapportComplet;
+
+  const result = document.getElementById("result");
+  result.textContent = rapportTerrain + "\n\n-----------------------------\n\n" + rapportComplet;
+  result.className = gravite.length ? "result alert" : "result warning";
+}
+
+function saveData(){
+  analyser();
+
+  const data = {};
+
+  document.querySelectorAll("input, select, textarea").forEach(el=>{
+    if(el.type === "checkbox"){
+      data["checkbox_" + el.value] = el.checked;
+    }else{
+      data[el.id] = el.value;
+    }
+  });
+
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  alert("Bilan MediDRUGS® enregistré localement.");
+}
+
+function loadData(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+
+  if(!raw){
+    alert("Aucune sauvegarde trouvée sur cet appareil.");
+    return;
+  }
+
+  const data = JSON.parse(raw);
+
+  if(data.familleSubstance){
+    document.getElementById("familleSubstance").value = data.familleSubstance;
+    updateSubstances();
+  }
+
+  document.querySelectorAll("input, select, textarea").forEach(el=>{
+    if(el.type === "checkbox"){
+      el.checked = !!data["checkbox_" + el.value];
+    }else if(data[el.id] !== undefined){
+      el.value = data[el.id];
+    }
+  });
+
+  if(data.familleSubstance){
+    document.getElementById("familleSubstance").value = data.familleSubstance;
+    updateSubstances();
+    if(data.substance) document.getElementById("substance").value = data.substance;
+  }
+
+  toggleAutre('appelantType','appelantAutre');
+  toggleAutre('ambulancierType','ambulancierAutre');
+
+  calculerGlasgow();
+  analyser();
+  alert("Dernier bilan MediDRUGS® rouvert.");
+}
+
+function resetForm(){
+  if(!confirm("Réinitialiser le formulaire ? La sauvegarde locale restera disponible.")) return;
+
+  document.querySelectorAll('input[type="checkbox"]').forEach(c=>c.checked=false);
+  document.querySelectorAll('input[type="text"], textarea').forEach(i=>i.value="");
+  document.querySelectorAll('select').forEach(s=>s.selectedIndex=0);
+
+  document.getElementById("age").value = "30";
+  document.getElementById("pouls").value = "80";
+  document.getElementById("tas").value = "120";
+  document.getElementById("tad").value = "70";
+  document.getElementById("spo2").value = "100";
+  document.getElementById("glycemie").value = "100";
+  document.getElementById("temperature").value = "36,8";
+
+  document.getElementById("gcsE").value = "4";
+  document.getElementById("gcsV").value = "5";
+  document.getElementById("gcsM").value = "6";
+
+  initDateHeureFiche();
+  updateSubstances();
+  calculerGlasgow();
+
+  document.getElementById("result").textContent = "Coche les symptômes puis clique sur “Analyser”.";
+  document.getElementById("result").className = "result";
+}
+
+function exportPDF(){
+  analyser();
+
+  if(!window.jspdf || !window.jspdf.jsPDF){
+    alert("Erreur : jsPDF n'est pas chargé. Vérifie ta connexion internet.");
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF("p", "mm", "a4");
+
+  const marginLeft = 14;
+  const marginRight = 14;
+  const pageWidth = 210;
+  const usableWidth = pageWidth - marginLeft - marginRight;
+  let y = 14;
+
+  function clean(text){
+    return String(text || "")
+      .replace(/®/g, "(R)")
+      .replace(/©/g, "(c)")
+      .replace(/≤/g, "<=")
+      .replace(/₂/g, "2")
+      .replace(/’/g, "'")
+      .replace(/–/g, "-");
+  }
+
+  function addTitle(title){
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.setTextColor(227, 6, 19);
+    doc.text(clean(title), marginLeft, y);
+    y += 7;
+    doc.setDrawColor(227, 6, 19);
+    doc.line(marginLeft, y, pageWidth - marginRight, y);
+    y += 8;
+  }
+
+  function addText(text){
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10.5);
+    doc.setTextColor(20, 20, 20);
+
+    const lines = doc.splitTextToSize(clean(text), usableWidth);
+
+    lines.forEach(line => {
+      if(y > 280){
+        doc.addPage();
+        y = 14;
+      }
+      doc.text(line, marginLeft, y);
+      y += 5;
+    });
+  }
+
+  function addFooter(){
+    const pages = doc.internal.getNumberOfPages();
+
+    for(let i = 1; i <= pages; i++){
+      doc.setPage(i);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(100,100,100);
+      doc.text("MEDIVALENCE(c) 2026 - Cree par Laurent Jaspard", marginLeft, 287);
+      doc.text("Outil d'aide a la prise en charge - Ne remplace pas protocoles AMU ni jugement clinique.", marginLeft, 292);
+      doc.text("Page " + i + " / " + pages, 178, 287);
+    }
+  }
+
+  addTitle("MediDRUGS - Rapport terrain");
+  addText(window.lastRapportTerrain || document.getElementById("result").textContent);
+
+  doc.addPage();
+  y = 14;
+
+  addTitle("MediDRUGS - Rapport complet");
+  addText(window.lastRapportComplet || document.getElementById("result").textContent);
+
+  addFooter();
+
+  doc.save("MediDRUGS_Rapport_Terrain.pdf");
+}
+</script>
+
+</body>
+</html>
